@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Gestión Estudiantil</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0b0f1a;
+    --surface:   #111827;
+    --card:      #1a2235;
+    --border:    #1f2d45;
+    --accent:    #3b82f6;
+    --accent2:   #06b6d4;
+    --green:     #10b981;
+    --red:       #ef4444;
+    --yellow:    #f59e0b;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --glow:      rgba(59,130,246,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* ─── LAYOUT ─── */
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--text); }
+  .logo-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .nav-section { padding: 8px 12px; margin-bottom: 4px; }
+  .nav-label  { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; padding: 0 12px; margin-bottom: 6px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: none; background: none; color: var(--muted);
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    transition: all 0.15s; text-align: left;
+  }
+  .nav-btn:hover { background: var(--card); color: var(--text); }
+  .nav-btn.active { background: var(--glow); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
+  .nav-btn .icon { font-size: 16px; width: 20px; text-align: center; }
+  .status-badge {
+    margin: auto 24px 0;
+    padding: 12px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.2);
+    border-radius: 8px;
+    font-size: 12px; color: var(--green);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ─── MAIN ─── */
+  .main { overflow-y: auto; }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .page-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 14px; width: 260px;
+  }
+  .search-box input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-size: 13px; font-family: 'DM Sans', sans-serif; width: 100%;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+
+  .content { padding: 28px 32px; }
+
+  /* ─── SECTION ─── */
+  .section { display: none; animation: fadeIn 0.2s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ─── STATS CARDS ─── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent-color, var(--accent));
+  }
+  .stat-icon  { font-size: 24px; margin-bottom: 12px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* ─── TABLE ─── */
+  .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .table-header {
+    padding: 18px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 12px 24px; font-size: 11px;
+    letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.15);
+  }
+  td { padding: 14px 24px; border-bottom: 1px solid rgba(31,45,69,0.5); font-size: 14px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(59,130,246,0.04); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  }
+  .badge-activo   { background: rgba(16,185,129,0.15);  color: var(--green); }
+  .badge-inactivo { background: rgba(239,68,68,0.15);   color: var(--red); }
+
+  .nota-bar { display: flex; align-items: center; gap: 10px; }
+  .nota-track {
+    flex: 1; height: 5px; background: var(--border); border-radius: 4px; overflow: hidden;
+  }
+  .nota-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+
+  .btn {
+    padding: 8px 16px; border-radius: 7px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+  .btn-ghost   { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+  .btn-danger  { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+  .btn-warning { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid rgba(245,158,11,0.2); }
+  .btn-warning:hover { background: rgba(245,158,11,0.25); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px; width: 480px; max-width: 95vw;
+    transform: scale(0.95); transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; margin-bottom: 22px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  input, select {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif;
+    outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 18px; font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+    transform: translateY(80px); opacity: 0; transition: all 0.3s; z-index: 200;
+    max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error   { border-left: 3px solid var(--red); }
+  .toast.info    { border-left: 3px solid var(--accent); }
+
+  /* ─── STATS PAGE ─── */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .chart-card  { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+  .chart-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 18px; }
+  .bar-chart   { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row     { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .bar-label   { width: 130px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track   { flex: 1; height: 10px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill    { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+  .bar-count   { width: 24px; text-align: right; color: var(--muted); font-size: 12px; }
+
+  /* ─── EMPTY ─── */
+  .empty { text-align: center; padding: 60px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+  .filter-bar {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 20px; padding: 14px 18px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .filter-bar select, .filter-bar input {
+    padding: 7px 12px; font-size: 13px;
+  }
+  .filter-bar label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">🎓 UniSistema</div>
+      <div class="logo-sub">Gestión Estudiantil v2.0</div>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Principal</div>
+      <button class="nav-btn active" onclick="showSection('dashboard')" id="nav-dashboard">
+        <span class="icon">📊</span> Dashboard
+      </button>
+      <button class="nav-btn" onclick="showSection('estudiantes')" id="nav-estudiantes">
+        <span class="icon">👥</span> Estudiantes
+      </button>
+      <button class="nav-btn" onclick="showSection('estadisticas')" id="nav-estadisticas">
+        <span class="icon">📈</span> Estadísticas
+      </button>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">API</div>
+      <button class="nav-btn" onclick="showSection('api-docs')" id="nav-api-docs">
+        <span class="icon">📡</span> Endpoints
+      </button>
+    </nav>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      API corriendo en :3000
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="search-box">
+        <span style="color:var(--muted)">🔍</span>
+        <input type="text" placeholder="Buscar estudiante..." id="search-global" oninput="buscarGlobal(this.value)">
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ─── DASHBOARD ─── -->
+      <section class="section active" id="section-dashboard">
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Estudiantes recientes</span>
+            <button class="btn btn-primary" onclick="showSection('estudiantes')">Ver todos →</button>
+          </div>
+          <table>
+            <thead><tr>
+              <th>Nombre</th><th>Carrera</th><th>Semestre</th><th>Nota</th><th>Estado</th>
+            </tr></thead>
+            <tbody id="dashboard-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ─── ESTUDIANTES ─── -->
+      <section class="section" id="section-estudiantes">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <span style="color:var(--muted);font-size:14px" id="count-label"></span>
+          <button class="btn btn-primary" onclick="openModal()">＋ Nuevo estudiante</button>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label>Carrera</label>
+            <select id="filter-carrera" onchange="aplicarFiltros()">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Estado</label>
+            <select id="filter-estado" onchange="aplicarFiltros()">
+              <option value="">Todos</option>
+              <option value="Activo">Activo</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Semestre</label>
+            <select id="filter-semestre" onchange="aplicarFiltros()">
+              <option value="">Todos</option>
+              ${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}°</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="limpiarFiltros()">✕ Limpiar</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Nombre</th><th>Carrera</th><th>Email</th><th>Sem.</th><th>Nota</th><th>Estado</th><th>Acciones</th>
+            </tr></thead>
+            <tbody id="tabla-estudiantes"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ─── ESTADÍSTICAS ─── -->
+      <section class="section" id="section-estadisticas">
+        <div class="stats-grid" id="stats-grid-2" style="margin-bottom:24px"></div>
+        <div class="charts-grid" id="charts-container"></div>
+      </section>
+
+      <!-- ─── API DOCS ─── -->
+      <section class="section" id="section-api-docs">
+        <div class="table-card" style="padding:0">
+          <div class="table-header">
+            <span class="table-title">📡 Endpoints de la API</span>
+            <span style="font-size:12px;color:var(--muted)">Base URL: http://localhost:3000</span>
+          </div>
+          <div style="padding:24px;display:flex;flex-direction:column;gap:12px" id="endpoints-list"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CREAR/EDITAR -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Nuevo Estudiante</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Nombre completo *</label>
+        <input type="text" id="f-nombre" placeholder="Ej: Juan Pérez">
+      </div>
+      <div class="form-group">
+        <label>Email *</label>
+        <input type="email" id="f-email" placeholder="correo@uni.edu">
+      </div>
+      <div class="form-group">
+        <label>Carrera *</label>
+        <input type="text" id="f-carrera" placeholder="Ej: Ing. en Sistemas">
+      </div>
+      <div class="form-group">
+        <label>Nota (0–100) *</label>
+        <input type="number" id="f-nota" min="0" max="100" placeholder="85">
+      </div>
+      <div class="form-group">
+        <label>Semestre</label>
+        <select id="f-semestre">
+          ${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}°</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select id="f-estado">
+          <option value="Activo">Activo</option>
+          <option value="Inactivo">Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEstudiante()" id="btn-guardar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+let editandoId = null;
+
+// ─── NAVEGACIÓN ───────────────────────────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  const titles = { dashboard:'Dashboard', estudiantes:'Estudiantes', estadisticas:'Estadísticas', 'api-docs':'Endpoints de la API' };
+  document.getElementById('page-title').textContent = titles[id] || id;
+  if (id === 'dashboard')    renderDashboard();
+  if (id === 'estudiantes')  renderTabla();
+  if (id === 'estadisticas') renderEstadisticas();
+  if (id === 'api-docs')     renderApiDocs();
+}
+
+// ─── API CALLS ────────────────────────────────────────────────────────────────
+const api = async (method, path, body) => {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch('/api' + path, opts);
+  return r.json();
+};
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  t.textContent = icons[type] + ' ' + msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function notaColor(n) {
+  if (n >= 90) return '#10b981';
+  if (n >= 80) return '#3b82f6';
+  if (n >= 70) return '#f59e0b';
+  return '#ef4444';
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+async function renderDashboard() {
+  const { datos } = await api('GET', '/estadisticas');
+  const cards = [
+    { icon:'👥', value: datos.total,    label:'Total Estudiantes', color:'#3b82f6' },
+    { icon:'✅', value: datos.activos,  label:'Estudiantes Activos', color:'#10b981' },
+    { icon:'📊', value: datos.promedio, label:'Promedio General', color:'#f59e0b' },
+    { icon:'🏆', value: datos.max,      label:'Nota Más Alta', color:'#06b6d4' },
+  ];
+  document.getElementById('stats-grid').innerHTML = cards.map(c => `
+    <div class="stat-card" style="--accent-color:${c.color}">
+      <div class="stat-icon">${c.icon}</div>
+      <div class="stat-value" style="color:${c.color}">${c.value}</div>
+      <div class="stat-label">${c.label}</div>
+    </div>`).join('');
+
+  const { datos: lista } = await api('GET', '/estudiantes');
+  document.getElementById('dashboard-table').innerHTML = lista.slice(0,5).map(e => `
+    <tr>
+      <td><b>${e.nombre}</b></td>
+      <td style="color:var(--muted);font-size:13px">${e.carrera}</td>
+      <td style="color:var(--muted)">${e.semestre}°</td>
+      <td>
+        <div class="nota-bar">
+          <span style="color:${notaColor(e.nota)};font-weight:600;min-width:28px">${e.nota}</span>
+          <div class="nota-track"><div class="nota-fill" style="width:${e.nota}%;background:${notaColor(e.nota)}"></div></div>
+        </div>
+      </td>
+      <td><span class="badge badge-${e.estado.toLowerCase()}">${e.estado}</span></td>
+    </tr>`).join('');
+}
+
+// ─── TABLA ESTUDIANTES ────────────────────────────────────────────────────────
+async function renderTabla(params = '') {
+  const { datos, total } = await api('GET', '/estudiantes' + (params ? '?'+params : ''));
+  document.getElementById('count-label').textContent = `${total} estudiante(s) encontrado(s)`;
+
+  if (!datos.length) {
+    document.getElementById('tabla-estudiantes').innerHTML = `
+      <tr><td colspan="8"><div class="empty"><div class="empty-icon">🔍</div>No se encontraron resultados</div></td></tr>`;
+    return;
+  }
+
+  document.getElementById('tabla-estudiantes').innerHTML = datos.map(e => `
+    <tr>
+      <td><span style="color:var(--muted);font-size:12px">#${e.id}</span></td>
+      <td><b>${e.nombre}</b></td>
+      <td style="font-size:13px;color:var(--muted)">${e.carrera}</td>
+      <td style="font-size:12px;color:var(--muted)">${e.email}</td>
+      <td style="color:var(--muted)">${e.semestre}°</td>
+      <td>
+        <div class="nota-bar">
+          <span style="color:${notaColor(e.nota)};font-weight:700;min-width:28px">${e.nota}</span>
+          <div class="nota-track" style="width:80px">
+            <div class="nota-fill" style="width:${e.nota}%;background:${notaColor(e.nota)}"></div>
+          </div>
+        </div>
+      </td>
+      <td><span class="badge badge-${e.estado.toLowerCase()}">${e.estado}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-warning btn-sm" onclick="editarEstudiante(${e.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarEstudiante(${e.id})">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+
+  // Cargar carreras para filtro
+  const { datos: carreras } = await api('GET', '/carreras');
+  const sel = document.getElementById('filter-carrera');
+  const val = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' +
+    carreras.map(c => `<option value="${c}" ${val===c?'selected':''}>${c}</option>`).join('');
+}
+
+function aplicarFiltros() {
+  const c = document.getElementById('filter-carrera').value;
+  const e = document.getElementById('filter-estado').value;
+  const s = document.getElementById('filter-semestre').value;
+  const p = [];
+  if (c) p.push('carrera=' + encodeURIComponent(c));
+  if (e) p.push('estado=' + encodeURIComponent(e));
+  if (s) p.push('semestre=' + s);
+  renderTabla(p.join('&'));
+}
+
+function limpiarFiltros() {
+  document.getElementById('filter-carrera').value  = '';
+  document.getElementById('filter-estado').value   = '';
+  document.getElementById('filter-semestre').value = '';
+  renderTabla();
+}
+
+function buscarGlobal(q) {
+  if (q.length > 1) renderTabla('buscar=' + encodeURIComponent(q));
+  else renderTabla();
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(data = null) {
+  editandoId = data ? data.id : null;
+  document.getElementById('modal-title').textContent = data ? 'Editar Estudiante' : 'Nuevo Estudiante';
+  document.getElementById('btn-guardar').textContent  = data ? 'Actualizar' : 'Guardar';
+  document.getElementById('f-nombre').value   = data?.nombre   || '';
+  document.getElementById('f-email').value    = data?.email    || '';
+  document.getElementById('f-carrera').value  = data?.carrera  || '';
+  document.getElementById('f-nota').value     = data?.nota     || '';
+  document.getElementById('f-semestre').value = data?.semestre || '1';
+  document.getElementById('f-estado').value   = data?.estado   || 'Activo';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal()  { document.getElementById('modal').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target.id === 'modal') closeModal(); }
+
+async function guardarEstudiante() {
+  const body = {
+    nombre:   document.getElementById('f-nombre').value.trim(),
+    email:    document.getElementById('f-email').value.trim(),
+    carrera:  document.getElementById('f-carrera').value.trim(),
+    nota:     parseInt(document.getElementById('f-nota').value),
+    semestre: parseInt(document.getElementById('f-semestre').value),
+    estado:   document.getElementById('f-estado').value,
+  };
+  if (!body.nombre || !body.email || !body.carrera || isNaN(body.nota)) {
+    toast('Completa todos los campos requeridos', 'error'); return;
+  }
+  const r = editandoId
+    ? await api('PUT',  `/estudiantes/${editandoId}`, body)
+    : await api('POST', '/estudiantes', body);
+
+  if (r.ok) {
+    toast(r.mensaje);
+    closeModal();
+    renderTabla();
+    renderDashboard();
+  } else {
+    toast(r.mensaje, 'error');
+  }
+}
+
+async function editarEstudiante(id) {
+  const { datos } = await api('GET', `/estudiantes/${id}`);
+  openModal(datos);
+}
+
+async function eliminarEstudiante(id) {
+  if (!confirm('¿Estás seguro de eliminar este estudiante?')) return;
+  const r = await api('DELETE', `/estudiantes/${id}`);
+  if (r.ok) { toast(r.mensaje); renderTabla(); renderDashboard(); }
+  else toast(r.mensaje, 'error');
+}
+
+// ─── ESTADÍSTICAS ─────────────────────────────────────────────────────────────
+async function renderEstadisticas() {
+  const { datos } = await api('GET', '/estadisticas');
+
+  document.getElementById('stats-grid-2').innerHTML = [
+    { icon:'📚', value: datos.total,    label:'Total', color:'#3b82f6' },
+    { icon:'📊', value: datos.promedio, label:'Promedio', color:'#f59e0b' },
+    { icon:'⬆️', value: datos.max,      label:'Nota Máxima', color:'#10b981' },
+    { icon:'⬇️', value: datos.min,      label:'Nota Mínima', color:'#ef4444' },
+  ].map(c => `
+    <div class="stat-card" style="--accent-color:${c.color}">
+      <div class="stat-icon">${c.icon}</div>
+      <div class="stat-value" style="color:${c.color}">${c.value}</div>
+      <div class="stat-label">${c.label}</div>
+    </div>`).join('');
+
+  const maxCarrera = Math.max(...Object.values(datos.porCarrera));
+  const maxNota    = Math.max(...Object.values(datos.distribucionNotas));
+
+  document.getElementById('charts-container').innerHTML = `
+    <div class="chart-card">
+      <div class="chart-title">Estudiantes por Carrera</div>
+      <div class="bar-chart">
+        ${Object.entries(datos.porCarrera).sort((a,b)=>b[1]-a[1]).map(([c,n]) => `
+          <div class="bar-row">
+            <div class="bar-label" title="${c}">${c}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(n/maxCarrera)*100}%"></div></div>
+            <div class="bar-count">${n}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribución de Notas</div>
+      <div class="bar-chart">
+        ${Object.entries(datos.distribucionNotas).map(([rango,n]) => {
+          const colors = {'90-100':'#10b981','80-89':'#3b82f6','70-79':'#f59e0b','60-69':'#f97316','<60':'#ef4444'};
+          return `
+          <div class="bar-row">
+            <div class="bar-label">${rango} pts</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${maxNota?((n/maxNota)*100):0}%;background:${colors[rango]}"></div></div>
+            <div class="bar-count">${n}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+// ─── API DOCS ─────────────────────────────────────────────────────────────────
+function renderApiDocs() {
+  const endpoints = [
+    { method:'GET',    color:'#10b981', path:'/api/estudiantes',           desc:'Obtener todos los estudiantes (soporta filtros: ?carrera=&estado=&semestre=&buscar=)' },
+    { method:'GET',    color:'#10b981', path:'/api/estudiantes/:id',       desc:'Obtener un estudiante por su ID' },
+    { method:'GET',    color:'#10b981', path:'/api/estadisticas',          desc:'Obtener estadísticas globales y distribuciones' },
+    { method:'GET',    color:'#10b981', path:'/api/carreras',              desc:'Listar todas las carreras registradas' },
+    { method:'POST',   color:'#3b82f6', path:'/api/estudiantes',           desc:'Crear nuevo estudiante — body: { nombre, email, carrera, nota, semestre, estado }' },
+    { method:'PUT',    color:'#f59e0b', path:'/api/estudiantes/:id',       desc:'Actualizar estudiante completo por ID' },
+    { method:'PATCH',  color:'#f97316', path:'/api/estudiantes/:id/nota',  desc:'Actualizar solo la nota — body: { nota }' },
+    { method:'DELETE', color:'#ef4444', path:'/api/estudiantes/:id',       desc:'Eliminar un estudiante por ID' },
+  ];
+  document.getElementById('endpoints-list').innerHTML = endpoints.map(e => `
+    <div style="display:flex;align-items:flex-start;gap:14px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:8px">
+      <span style="background:${e.color}22;color:${e.color};border:1px solid ${e.color}44;
+        padding:3px 10px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:0.05em;
+        font-family:'Syne',sans-serif;min-width:64px;text-align:center">${e.method}</span>
+      <div>
+        <code style="color:var(--accent2);font-size:13px">${e.path}</code>
+        <div style="color:var(--muted);font-size:12px;margin-top:4px">${e.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
